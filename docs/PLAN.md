@@ -6,7 +6,7 @@ Identificar qué suena en un clip de 5 s (sirena, bocina, ladrido, motor, …). 
 ## 2. Datos
 - **ESC-50** — https://github.com/karolpiczak/ESC-50 — 2 000 clips de 5 s, 50 clases, 40 clips por clase. Descarga: `bash scripts/download_data.sh` (≈ 600 MB, sin cuenta).
 - Metadatos: `data/raw/ESC-50-master/meta/esc50.csv` (columnas `filename, fold, target, category, esc10, src_file, take`).
-- **Validación cruzada oficial de 5 pliegues** (columna `fold`, 400 clips cada uno). Los clips recortados de una misma grabación original (`src_file`) están en el mismo pliegue, por lo que usar los pliegues oficiales evita la fuga de datos. **No se parten los clips al azar.**
+- **Validación cruzada oficial de 5 pliegues** (columna `fold`, 400 clips cada uno). Los clips recortados de una misma grabación original (`src_file`) están, salvo 4 excepciones (9 clips, 0.45 %, y en ellas las dos partes tienen clases distintas), en el mismo pliegue, por lo que usar los pliegues oficiales evita prácticamente toda la fuga de datos. **No se parten los clips al azar.**
 - Licencia: CC BY-NC (uso no comercial). No redistribuimos el audio en el repo.
 - Alternativa más grande: UrbanSound8K (8 732 clips ≤ 4 s, 10 clases, 10 pliegues). Solo se usa si el equipo decide cambiar.
 - **Clases "urbanas" (categoría *Exterior/urban noises* de ESC-50):** helicopter, chainsaw, siren, car_horn, engine, train, church_bells, airplane, fireworks, hand_saw. Se reporta también el desempeño en este subconjunto, además de las 50 clases y de ESC-10.
