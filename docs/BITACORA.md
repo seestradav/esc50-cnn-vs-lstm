@@ -41,3 +41,23 @@ Decisión: seguimos con **PyTorch** (instalado y probado con MPS) mientras el eq
 - La normalización por pico **reduce pero no elimina** la variación de nivel: la desviación del nivel RMS entre clips (200 de muestra) baja de 10.0 a 6.5 dB, porque clips con la misma amplitud pico pueden tener energía muy distinta (impulsos vs ruido continuo). Alternativa a probar: normalización por RMS.
 - No se normaliza por media/desviación en esta etapa: se hará con estadísticas **solo de los pliegues de entrenamiento** de cada iteración.
 - Siguiente paso: líneas base (MFCC resumidos → regresión logística / RF / SVM, y clase aleatoria) con los 5 pliegues, en `notebooks/02b_baselines.ipynb`.
+
+## 2026-12-06 — Líneas base clásicas (5 pliegues)
+Código: `src/train.py` (protocolo CV), `src/metrics.py`; notebook `notebooks/02b_baselines.ipynb`; tablas `results/metrics/baselines_{folds,summary}.csv`; figuras 07–08.
+- **Protocolo (el mismo para CNN y LSTM):** prueba = pliegue k, validación = pliegue k−1 (cíclico), entrenamiento = otros 3; hiperparámetros en **validación**; reentrenar con los 4 pliegues y evaluar **una vez** en prueba. Rasgos: media y desv. en el tiempo de MFCC+Δ+ΔΔ (240), estandarizados con estadísticas de entrenamiento. RF y aleatorio: 3 semillas.
+- **Resultados** (exactitud en prueba, media ± desv. entre los 5 pliegues):
+
+| Modelo | Exactitud % | F1 macro % | Exact. % clips urbanos | Exact. % clips ESC-10 |
+|---|---|---|---|---|
+| Aleatorio | 2.1 ± 0.2 | 2.0 ± 0.2 | 2.7 ± 0.6 | 2.4 ± 1.2 |
+| k-NN (k=10–20) | 25.7 ± 2.4 | 22.8 ± 2.5 | 16.0 ± 5.7 | 41.8 ± 4.9 |
+| Regresión logística | 43.9 ± 2.6 | 43.3 ± 2.8 | 42.0 ± 9.6 | 50.2 ± 5.5 |
+| SVM (RBF) | 45.8 ± 3.9 | 44.5 ± 3.8 | 49.2 ± 10.5 | 53.5 ± 11.9 |
+| **Random Forest (500 árboles)** | **51.1 ± 3.4** | **47.7 ± 3.4** | **56.8 ± 8.6** | **56.7 ± 5.3** |
+
+- **Lectura:** RF > SVM en los 5 pliegues (diferencia media 5.3 puntos, mayor que la desv. entre pliegues de ~3.5) → ventaja consistente. SVM vs regresión logística (1.9 puntos): no se distinguen (cambian de signo entre pliegues). Todos muy por encima del azar (2 %) y lejos de los humanos (81.3 %): faltan ~30 puntos al mejor clásico.
+- **Contexto publicado:** RF 44.3 %, SVM 39.6 %, k-NN 32.2 % usaban MFCC + ZCR con otro esquema; los nuestros salen más altos probablemente por usar deltas y desviaciones y 500 árboles; no son directamente comparables.
+- **Subconjuntos:** la exactitud sobre clips urbanos (RF 56.8 %) tiene desviación alta (±8.6) porque en cada pliegue son solo 80 clips; usarla con cautela. Clases más difíciles (RF): mouse_click 0 %, water_drops 0 %, door_wood_creaks 2 %, clock_tick 5 %, washing_machine 10 %; más fáciles: thunderstorm 95 %, toilet_flush 88 %, airplane 88 %.
+- **Hiperparámetros:** primera pasada con rejillas estrechas eligió el extremo (SVM C=100, k-NN k=10); se amplió la rejilla (SVM hasta C=10⁴, k-NN hasta k=40, logreg hasta C=10). Resultado: k-NN subió de 24.3 a 25.7 %; el SVM no cambió (saturado para C ≥ 100); logreg sin cambio.
+- **Pendiente:** estas son la referencia a superar por la CNN (log-mel) y la LSTM (secuencia MFCC). Para llamarlas mejores, la diferencia debe superar ~3–4 puntos de desv. entre pliegues, con 3 semillas.
+- Siguiente paso: CNN (`notebooks/03_cnn.ipynb`) con el mismo protocolo.
