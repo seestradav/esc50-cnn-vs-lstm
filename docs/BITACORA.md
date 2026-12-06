@@ -69,3 +69,15 @@ Código: `src/models.py` (CNN), `src/train.py` (bucle de entrenamiento), `src/ru
 - **Sesgo a declarar:** la receta se decidió mirando el pliegue 5 como validación; ese pliegue es de prueba en la iteración 5 y entra a entrenamiento en las otras. Con tres configuraciones casi iguales el sesgo esperado es pequeño, pero queda anotado. La misma receta de desarrollo se usará para la LSTM.
 - La CNN supera con holgura a las líneas base (RF: 51 %) ya en validación; antes de creerlo se hace un control de cordura (etiquetas permutadas debe dar ≈ 2 %) en `03_cnn.ipynb`.
 - En curso: CV completa (5 pliegues × 3 semillas, entrenando con 4 pliegues, una evaluación en prueba) → `results/metrics/cnn_cv_A.csv`.
+
+## 2026-12-06 — CNN sobre log-mel: resultados de la CV
+Notebook `notebooks/03_cnn.ipynb`; tablas `results/metrics/cnn_cv_A.csv` (+ logits por pliegue/semilla); figuras 09–12. 15 corridas (5 pliegues × 3 semillas), ≈ 4.8 min c/u en MPS (1 h 12 min en total). Configuración A, 40 épocas, última época, sin aumento.
+- **Resultado en prueba (media ± desv. entre pliegues):** exactitud **81.2 ± 1.8 %**, F1 macro 80.7 ± 2.0 %, clips urbanos 77.2 ± 6.3 %, clips ESC-10 83.5 ± 4.6 %. Por pliegue: 78.7, 80.0, 82.6, 83.1, 81.6. Desviación entre semillas dentro de un pliegue ≈ 1.2 puntos.
+- **Frente a las líneas base** (mismos pliegues): CNN − Random Forest = +30.1 puntos de media (desv. 1.7), mejor en **5/5 pliegues** → la diferencia es muy superior a la variación entre pliegues (~2–3) y entre semillas (~1.2). RF 51.1 %, SVM 45.8 %, azar 2.1 %.
+- **Referencias publicadas:** humanos 81.3 % (la CNN queda a la par, dentro de ±1.8), CNN de 2015 64.5 %. Los mejores publicados (88–97 %) usan preentrenamiento y/o aumento; nosotros ni lo uno ni lo otro todavía.
+- **Control de cordura (fuga):** con etiquetas de entrenamiento permutadas la exactitud en prueba es **2.3 %** (azar 2.0 %) → no hay fuga detectable.
+- **Curva:** la exactitud media sube de 72.1 % (época 20) a 80.2 % (30) y 81.2 % (40); el máximo es 81.4 % en la época 39. Aún sube al final → probable subentrenamiento leve; no se alargó para no elegir con la prueba.
+- **Por clase:** más fáciles (98 %) toilet_flush, clock_alarm, church_bells, rooster; más difíciles helicopter 45 %, water_drops 60 %, wind 61 %, laughing 62 %, engine 63 %. Confusiones principales: helicopter → airplane (19) / engine (17), train → airplane (15), cat ↔ crying_baby, laughing ↔ hen, water_drops → clock_tick. Entre las urbanas la confusión es entre sonidos de motor/aeronave (espectros de banda ancha y de bajas frecuencias parecidos).
+- **Limitaciones a declarar:** (1) la receta se eligió con validación del pliegue 5 (ver entrada anterior), sesgo esperado pequeño; (2) la variación entre pliegues es el ruido a superar al comparar con la LSTM (≈ 2 puntos); (3) las exactitudes sobre subconjuntos (80 clips por pliegue) son ruidosas.
+- Pendiente: no se guardaron pesos en la CV; para compartir con el equipo hay que entrenar un modelo final y guardarlo en `models/final/`.
+- Siguiente paso: LSTM sobre MFCC+Δ+ΔΔ con el mismo protocolo y la misma receta de desarrollo (`notebooks/04_lstm.ipynb`).
