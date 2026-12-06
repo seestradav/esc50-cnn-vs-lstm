@@ -81,3 +81,8 @@ Notebook `notebooks/03_cnn.ipynb`; tablas `results/metrics/cnn_cv_A.csv` (+ logi
 - **Limitaciones a declarar:** (1) la receta se eligió con validación del pliegue 5 (ver entrada anterior), sesgo esperado pequeño; (2) la variación entre pliegues es el ruido a superar al comparar con la LSTM (≈ 2 puntos); (3) las exactitudes sobre subconjuntos (80 clips por pliegue) son ruidosas.
 - Pendiente: no se guardaron pesos en la CV; para compartir con el equipo hay que entrenar un modelo final y guardarlo en `models/final/`.
 - Siguiente paso: LSTM sobre MFCC+Δ+ΔΔ con el mismo protocolo y la misma receta de desarrollo (`notebooks/04_lstm.ipynb`).
+
+## 2026-12-06 — Modelos finales de la CNN guardados
+`python -m src.save_model` → `models/final/` (4.8 MB cada `.pt`, con `.json`). Uso: `python -m src.infer <modelo.pt> <audio.wav>` (`src/infer.py`).
+- `cnn_logmel_fold1_seed0`: entrenado con pliegues 2–5, evaluado una vez en el pliegue 1: **79.0 %** (la CV con 3 semillas dio 78.7 % en ese pliegue; reentrenar en MPS no es bit a bit idéntico). Recargado desde disco reproduce 0.7900.
+- `cnn_logmel_all_seed0`: entrenado con los 2 000 clips; sin conjunto de prueba, se espera ≈ 81 % (CV). Es el modelo para usar; la exactitud NO se mide con los clips de entrenamiento.
