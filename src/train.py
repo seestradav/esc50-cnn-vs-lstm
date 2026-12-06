@@ -36,7 +36,7 @@ def get_device():
 
 
 def fit(model, X, y, tr, ev, *, epochs=40, lr=2e-3, wd=1e-2, bs=32, label_smoothing=0.0, seed=0,
-        augment=None, device=None, log_every=0):
+        augment=None, device=None, log_every=0, clip=None):
     """Entrena `model` con X[tr] y devuelve (curva por época de exactitud en X[ev], logits finales en X[ev]).
 
     X: tensor (N, ...) ya NORMALIZADO y en `device`; y: tensor long (N,). `ev` solo se EVALÚA (no se usa para
@@ -60,7 +60,9 @@ def fit(model, X, y, tr, ev, *, epochs=40, lr=2e-3, wd=1e-2, bs=32, label_smooth
             xb, yb = X[idx], y[idx]
             if augment is not None: xb = augment(xb)
             loss = Fn.cross_entropy(model(xb), yb, label_smoothing=label_smoothing)
-            opt.zero_grad(set_to_none=True); loss.backward(); opt.step(); sched.step()
+            opt.zero_grad(set_to_none=True); loss.backward()
+            if clip: nn.utils.clip_grad_norm_(model.parameters(), clip)
+            opt.step(); sched.step()
         logits = predict(model, X, ev_t)
         curve.append(float((logits.argmax(1) == y[ev_t]).float().mean()))
         if log_every and (ep + 1) % log_every == 0:
@@ -87,3 +89,18 @@ def normalize(X, train_idx):
     """Estandariza con media/desv. escalares calculadas SOLO con los clips de entrenamiento."""
     m, s = X[train_idx].mean(), X[train_idx].std()
     return (X - m) / s
+
+
+def load_mfcc(device=None):
+    """MFCC+Δ+ΔΔ como secuencia (N, T=216, F=120) float32 en `device`, SIN normalizar, y etiquetas / metadatos."""
+    import pandas as pd
+    device = device or get_device()
+    meta = pd.read_csv(PROC / "meta.csv")
+    X = torch.from_numpy(np.load(PROC / "mfcc.npy").copy()).float().transpose(1, 2).contiguous().to(device)
+    return X, torch.as_tensor(meta.target.values, device=device), meta
+
+
+def normalize_seq(X, train_idx):
+    """Estandariza CADA rasgo (canal MFCC) con media/desv. de entrenamiento (las escalas de c0 y de los Δ difieren mucho)."""
+    m = X[train_idx].mean(dim=(0, 1), keepdim=True); s = X[train_idx].std(dim=(0, 1), keepdim=True) + 1e-6
+    return (X - m) / s, m, s

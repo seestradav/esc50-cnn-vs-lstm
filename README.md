@@ -24,7 +24,7 @@ esc50-cnn-vs-lstm/
 ```
 
 ## Documentación
-- [Plan](docs/PLAN.md) · [Bitácora](docs/BITACORA.md) · [Consideraciones](docs/CONSIDERACIONES.md) · [Modelos finales](models/final/README.md)
+- [Explicaciones (empieza aquí)](docs/EXPLICACIONES.md) · [Plan](docs/PLAN.md) · [Bitácora](docs/BITACORA.md) · [Consideraciones](docs/CONSIDERACIONES.md) · [Modelos finales](models/final/README.md)
 
 ## Puesta en marcha
 ```bash

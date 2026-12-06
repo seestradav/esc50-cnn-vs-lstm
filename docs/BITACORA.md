@@ -86,3 +86,20 @@ Notebook `notebooks/03_cnn.ipynb`; tablas `results/metrics/cnn_cv_A.csv` (+ logi
 `python -m src.save_model` → `models/final/` (4.8 MB cada `.pt`, con `.json`). Uso: `python -m src.infer <modelo.pt> <audio.wav>` (`src/infer.py`).
 - `cnn_logmel_fold1_seed0`: entrenado con pliegues 2–5, evaluado una vez en el pliegue 1: **79.0 %** (la CV con 3 semillas dio 78.7 % en ese pliegue; reentrenar en MPS no es bit a bit idéntico). Recargado desde disco reproduce 0.7900.
 - `cnn_logmel_all_seed0`: entrenado con los 2 000 clips; sin conjunto de prueba, se espera ≈ 81 % (CV). Es el modelo para usar; la exactitud NO se mide con los clips de entrenamiento.
+
+## 2026-12-06 — LSTM sobre MFCC+Δ+ΔΔ: desarrollo (en curso)
+Código: `src/models.py::RNN`, `src/run_lstm.py`, `src/train.py` (`load_mfcc`, `normalize_seq`, recorte de gradiente); tabla `results/metrics/lstm_dev.csv`.
+- **Modelo:** LSTM bidireccional de 2 capas sobre la secuencia `(216 pasos, 120 rasgos)`; salida = media + máximo de los estados ocultos en el tiempo → dropout → FC. Cada rasgo (canal MFCC/Δ/ΔΔ) se estandariza con estadísticas **solo de entrenamiento** (las escalas de c0 y los Δ difieren mucho). Recorte de gradiente a 5.0; mismo optimizador y calendario que la CNN (AdamW, calentamiento 3 épocas + coseno); última época; sin aumento.
+- **Velocidad en MPS** (1 200 clips, medida): LSTM 128 unidades ≈ 4.1 s/época; LSTM 256 ≈ 19 s/época; GRU 128 ≈ 10.8 s/época (más lenta que la LSTM en MPS; se descartó). Con 60 épocas, la CV completa de la config. C se estima en > 3 h (estimado, no medido).
+- **Desarrollo (solo validación; pliegue de prueba 1 intacto; entrena 2,3,4 / valida 5; semilla 0; 60 épocas):**
+
+| Config | Descripción | Val. época 60 | Máx. (época) |
+|---|---|---|---|
+| A | 128 unidades, dropout .3, lr 2e-3 | 45.5 % | 46.0 % (28) |
+| B | 128 unidades, dropout .3, lr 1e-3 | 45.0 % | 45.8 % (30) |
+| **C** | **192 unidades, dropout .4, lr 2e-3** | **51.7 %** | 52.2 % (33) |
+
+- **Lectura:** A y B son indistinguibles (error estándar con 400 clips ≈ 2.5 puntos). C mejora ≈ 6 puntos, así que más capacidad ayuda. En las tres la exactitud de validación se estanca pronto (A: 42.5 % en la época 10 y 45.5 % en la 60) → el cuello de botella no parece ser el tiempo de entrenamiento.
+- **Frente a la CNN en la misma validación** (mismos pliegues 2,3,4 → 5): CNN 75.7 % vs LSTM-C 51.7 % → ≈ 24 puntos de diferencia, mucho mayor que el error estándar. **Es una comparación de desarrollo, no de prueba**: se confirmará con los 5 pliegues y 3 semillas.
+- **Estado:** la config. D (= C con 30 épocas, para abaratar la CV) se lanzó pero se interrumpió antes de terminar; **no hay resultado**. La CV de la LSTM **todavía no se ha ejecutado**. Plan: validar D en desarrollo (≈ 5–10 min); si rinde como C, CV con D (≈ 1.7 h estimadas); si no, CV con C.
+- **Sesgo a declarar (igual que la CNN):** la receta se elige mirando el pliegue 5 como validación; ese pliegue es de prueba en otra iteración.

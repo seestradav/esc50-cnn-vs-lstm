@@ -25,3 +25,21 @@ class CNN(nn.Module):
         h = h.mean(2)                                 # promedio en frecuencia -> (B, C, T')
         h = torch.cat([h.mean(2), h.amax(2)], dim=1)  # media + máximo en el tiempo -> (B, 2C)
         return self.head(h)
+
+
+class RNN(nn.Module):
+    """LSTM/GRU bidireccional sobre la secuencia de MFCC+Δ+ΔΔ: entrada (B, T=216, F=120).
+
+    Salida: media + máximo de los estados ocultos en el tiempo -> Dropout -> FC.
+    """
+    def __init__(self, n_classes=50, n_feat=120, hidden=128, layers=2, cell="lstm", bidirectional=True, p_drop=0.3):
+        super().__init__()
+        Cell = nn.LSTM if cell == "lstm" else nn.GRU
+        self.rnn = Cell(n_feat, hidden, num_layers=layers, batch_first=True, bidirectional=bidirectional,
+                        dropout=p_drop if layers > 1 else 0.0)
+        d = hidden * (2 if bidirectional else 1)
+        self.head = nn.Sequential(nn.Dropout(p_drop), nn.Linear(2 * d, n_classes))
+
+    def forward(self, x):
+        h, _ = self.rnn(x)                                   # (B, T, d)
+        return self.head(torch.cat([h.mean(1), h.amax(1)], dim=1))
