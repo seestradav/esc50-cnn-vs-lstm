@@ -1,0 +1,15 @@
+# Python 3.10+ recomendado
+torch
+torchaudio
+timm
+librosa
+soundfile
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+tqdm
+jupyterlab
+nbconvert
+six

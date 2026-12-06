@@ -25,3 +25,13 @@ venv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Excepción: modelos FINALES livianos (< 50 MB) en models/final/ (ver models/final/README.md)
+!models/final/*.pt
+!models/final/*.json
+
+# Material del curso y artefactos locales
+Rubrica_tareas.xlsx
+runs/
+wandb/
+*.zip
