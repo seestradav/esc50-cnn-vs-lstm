@@ -61,3 +61,11 @@ Código: `src/train.py` (protocolo CV), `src/metrics.py`; notebook `notebooks/02
 - **Hiperparámetros:** primera pasada con rejillas estrechas eligió el extremo (SVM C=100, k-NN k=10); se amplió la rejilla (SVM hasta C=10⁴, k-NN hasta k=40, logreg hasta C=10). Resultado: k-NN subió de 24.3 a 25.7 %; el SVM no cambió (saturado para C ≥ 100); logreg sin cambio.
 - **Pendiente:** estas son la referencia a superar por la CNN (log-mel) y la LSTM (secuencia MFCC). Para llamarlas mejores, la diferencia debe superar ~3–4 puntos de desv. entre pliegues, con 3 semillas.
 - Siguiente paso: CNN (`notebooks/03_cnn.ipynb`) con el mismo protocolo.
+
+## 2026-12-06 — CNN sobre log-mel: desarrollo
+Código: `src/models.py` (CNN), `src/train.py` (bucle de entrenamiento), `src/run_cnn.py`. Mac con MPS: ≈ 5.5 s por época con 1 200 clips.
+- **Modelo:** 4 bloques (2 conv 3×3 + BN + ReLU + MaxPool), promedio en frecuencia, media+máx en el tiempo, FC; 1.2 M parámetros (`width=32`). Entrada: log-mel (1,128,216) estandarizada con estadísticas escalares **solo de entrenamiento**. AdamW, calentamiento de 3 épocas + coseno, 40 épocas, lote 32, **sin aumento de datos** (se mide aparte), se usa la última época (sin elegir época con prueba).
+- **Desarrollo (solo validación; pliegue de prueba 1 intacto):** entrenar con pliegues 2,3,4 y validar con el 5, semilla 0. Exactitud de validación en la época 40: **A** (ancho 32, dropout .3) 75.7 %; **B** (dropout .5, wd .05, label smoothing .1) 76.0 %; **C** (ancho 16) 75.2 %. Con 400 clips el error estándar es ≈ 2 puntos → **las tres configuraciones no se distinguen**; se elige la **A** por simplicidad.
+- **Sesgo a declarar:** la receta se decidió mirando el pliegue 5 como validación; ese pliegue es de prueba en la iteración 5 y entra a entrenamiento en las otras. Con tres configuraciones casi iguales el sesgo esperado es pequeño, pero queda anotado. La misma receta de desarrollo se usará para la LSTM.
+- La CNN supera con holgura a las líneas base (RF: 51 %) ya en validación; antes de creerlo se hace un control de cordura (etiquetas permutadas debe dar ≈ 2 %) en `03_cnn.ipynb`.
+- En curso: CV completa (5 pliegues × 3 semillas, entrenando con 4 pliegues, una evaluación en prueba) → `results/metrics/cnn_cv_A.csv`.
