@@ -30,3 +30,14 @@ Una entrada por sesión: qué se hizo, resultados con números, decisiones y por
 - **Clases del enunciado:** siren, car_horn, dog y engine existen; **drilling no existe** (solo `hand_saw` y `chainsaw` cerca). Pendiente con el profesor.
 - Decisiones propuestas: remuestrear a 22.05 kHz; normalizar amplitud por clip; dejar el silencio (no recortar) en la primera versión y probar recortarlo como experimento; estadísticas de normalización solo con train de cada iteración.
 - Siguiente paso: `src/features.py` + `notebooks/02_features.ipynb` y las líneas base.
+
+## 2026-12-06 — Rasgos (PyTorch)
+Decisión: seguimos con **PyTorch** (instalado y probado con MPS) mientras el equipo no decida lo contrario. Código: `src/features.py`; verificación: `notebooks/02_features.ipynb`; figuras 04–06 en `results/figures/`.
+- Pipeline (idéntico para CNN y LSTM): 22.05 kHz mono → 5 s exactos (110 250 muestras) → **normalización por pico** → STFT n_fft 1024, hop 512 → 216 cuadros.
+  - **log-mel** (128 mels, `power_to_db(ref=1, top_db=80)`): `(2000, 128, 216)` float16, 111 MB → CNN.
+  - **MFCC 40 + Δ + ΔΔ**: `(2000, 120, 216)` float32, 207 MB → LSTM (216 pasos × 120 rasgos).
+  - Salida en `data/processed/` (no se sube); `meta.csv` con fold, target, categoría. Tarda 21 s en total.
+- Verificado: formas, sin NaN/Inf, y recalculando 5 clips al azar coinciden con lo guardado (alineación fila ↔ metadatos). Rango log-mel: −81.6 a 35.1 dB (media −27.6).
+- La normalización por pico **reduce pero no elimina** la variación de nivel: la desviación del nivel RMS entre clips (200 de muestra) baja de 10.0 a 6.5 dB, porque clips con la misma amplitud pico pueden tener energía muy distinta (impulsos vs ruido continuo). Alternativa a probar: normalización por RMS.
+- No se normaliza por media/desviación en esta etapa: se hará con estadísticas **solo de los pliegues de entrenamiento** de cada iteración.
+- Siguiente paso: líneas base (MFCC resumidos → regresión logística / RF / SVM, y clase aleatoria) con los 5 pliegues, en `notebooks/02b_baselines.ipynb`.
