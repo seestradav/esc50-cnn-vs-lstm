@@ -37,5 +37,15 @@ pip install -r requirements.txt
 bash scripts/download_data.sh      # ESC-50 en data/raw/ (≈ 600 MB, sin cuenta)
 ```
 
+### Windows con GPU NVIDIA (RTX 5060 y demás serie 50)
+`pip install torch` en Windows instala la versión **solo CPU**; la serie RTX 50 necesita PyTorch con **CUDA 12.8**. El script lo hace todo:
+```powershell
+# PowerShell, desde la raíz del repo (requiere Python 3.10–3.12 y el driver NVIDIA al día)
+powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1
+.\.venv\Scripts\Activate.ps1
+python scripts\download_data.py     # alternativa a download_data.sh (no necesita bash ni unzip)
+```
+Al final debe imprimir `CUDA disponible: True` y el nombre de la GPU. El código elige el dispositivo solo (`src/train.py::get_device`: MPS → CUDA → CPU).
+
 ## Modelos entrenados
 Solo se suben los modelos **finales y livianos** (< 50 MB) en `models/final/` junto a un `.json` con su configuración y métricas; los checkpoints intermedios no se suben. Si un modelo pesa más, va a Releases de GitHub o Drive y se enlaza en `models/final/README.md`.
